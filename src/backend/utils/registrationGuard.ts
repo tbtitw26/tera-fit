@@ -78,3 +78,19 @@ export async function registrationGuard(req: Request): Promise<NextResponse | nu
     }
     return null;
 }
+
+/**
+ * Generic per-IP + global limiter for other public endpoints (quiz, checkout leads),
+ * so bots can't use them to send follow-up emails to arbitrary addresses.
+ */
+export async function publicEndpointGuard(req: Request, name: string, perIp: number, global: number): Promise<NextResponse | null> {
+    const ip = getClientIp(req.headers);
+    try {
+        await connectDB();
+        if (!(await hit(`${name}:ip:${ip}`, perIp))) return tooMany("Too many requests. Please try again later.");
+        if (!(await hit(`${name}:global`, global))) return tooMany("Temporarily unavailable. Please try again later.");
+    } catch (e) {
+        console.error(`[publicEndpointGuard:${name}] limiter unavailable, allowing request:`, e);
+    }
+    return null;
+}

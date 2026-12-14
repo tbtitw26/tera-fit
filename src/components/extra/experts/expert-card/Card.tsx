@@ -7,6 +7,8 @@ import ButtonUI from "@/components/ui/button/ButtonUI";
 import { media } from "@/resources/media";
 import Link from "next/link";
 import { Expert } from "@/types/expert";
+import { useCurrency } from "@/context/CurrencyContext";
+import { TRAINER_LEVELS, coachingFromPrice, getTrainerLevel, spotsLeft } from "@/data/coaching";
 
 type ExpertCardProps = {
     expert: Expert;
@@ -16,6 +18,10 @@ type ExpertCardProps = {
 const ExpertCard: React.FC<ExpertCardProps> = ({ expert, onAction }) => {
     const { avatar, username, rating, subtitle, experience, education, specialties } = expert;
     const img = media[avatar];
+    const { sign, convertFromBase } = useCurrency();
+    const level = getTrainerLevel(expert);
+    const fromPrice = Math.round(convertFromBase(coachingFromPrice(level)));
+    const spots = expert.clientLimit != null ? spotsLeft(expert) : null;
 
     return (
         <div className={styles.card}>
@@ -23,6 +29,9 @@ const ExpertCard: React.FC<ExpertCardProps> = ({ expert, onAction }) => {
                 {img && (
                     <Image src={img} alt={username} fill className={styles.image} />
                 )}
+                <span className={`${styles.levelBadge} ${styles[`level_${level}`]}`}>
+                    {TRAINER_LEVELS[level].label}
+                </span>
             </div>
 
             <div className={styles.content}>
@@ -44,8 +53,20 @@ const ExpertCard: React.FC<ExpertCardProps> = ({ expert, onAction }) => {
                     ))}
                 </div>
 
+                <p className={styles.price}>
+                    Coaching from <strong>{sign}{fromPrice}</strong>
+                </p>
+
+                {spots !== null && spots <= 3 && (
+                    <p className={`${styles.spots} ${spots === 0 ? styles.spotsFull : ""}`}>
+                        {spots === 0
+                            ? "Fully booked this month"
+                            : `Only ${spots} ${spots === 1 ? "spot" : "spots"} left this month`}
+                    </p>
+                )}
+
                 <div className={styles.buttonWrap}>
-                    <Link href={`/extra/chefs/${expert.slug}`}>
+                    <Link href={`/trainers/${expert.slug}`}>
                         <ButtonUI
                             variant="outlined"
                             size="sm"

@@ -22,4 +22,9 @@ export type Expert = {
     categories: string[];
     specialties: string[];
     profile: ExpertProfile;
+    /** Pricing level: Standard ×1, Senior ×1.4, Elite ×2 (see src/data/coaching.ts). */
+    level?: "standard" | "senior" | "elite";
+    /** Max coaching clients per month; spots left = clientLimit − activeClients. */
+    clientLimit?: number;
+    activeClients?: number;
 };

@@ -8,6 +8,8 @@ interface Transaction {
     _id: string;
     amount: number;
     type: "add" | "spend";
+    method?: "balance" | "card";
+    description?: string;
     balanceAfter: number;
     createdAt: string;
 }
@@ -84,7 +86,7 @@ export default function TransactionHistory() {
                                     : styles.typeSpend
                             }
                         >
-                            {t.type === "add" ? "Top-up" : "Spend"}
+                            {t.type === "add" ? "Top-up" : t.description || (t.method === "card" ? "Card payment" : "Spend")}
                         </span>
 
                         <span

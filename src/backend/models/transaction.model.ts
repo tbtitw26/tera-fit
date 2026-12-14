@@ -7,6 +7,9 @@ export interface TransactionDocument extends Document {
     type: "add" | "spend";
     balanceAfter: number;
     digitalServiceImmediateConsent?: boolean;
+    /** "card" = paid by card directly (package checkout); balance is unchanged. */
+    method?: "balance" | "card";
+    description?: string;
     createdAt: Date;
 }
 
@@ -17,6 +20,8 @@ const transactionSchema = new Schema<TransactionDocument>({
     type: { type: String, enum: ["add", "spend"], required: true },
     balanceAfter: { type: Number, required: true },
     digitalServiceImmediateConsent: { type: Boolean, default: undefined },
+    method: { type: String, enum: ["balance", "card"], default: undefined },
+    description: { type: String, default: undefined },
     createdAt: { type: Date, default: Date.now },
 });
 

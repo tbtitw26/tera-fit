@@ -98,7 +98,9 @@ const AllOrders: React.FC = () => {
                         </span>
 
                         <span className={styles.tokens}>
-                            -{sign}{convertFromBase(order.totalTokens / 100).toFixed(2)}
+                            {order.totalTokens > 0
+                                ? `-${sign}${convertFromBase(order.totalTokens / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                : "Included"}
                         </span>
 
                         <span className={order.status === "ready" ? styles.statusReady : styles.statusPending}>

@@ -383,6 +383,64 @@ export const universalService = {
         return plainOrder;
     },
 
+    /**
+     * Plan included in a paid package (coaching block or one-time plan): no balance charge.
+     * Generates the plan text now; it is shown as "pending" until readyAt, like a trainer plan.
+     */
+    async createPackagePlanOrder(params: {
+        userId: string;
+        email: string;
+        fields: Record<string, any>;
+        extras: string[];
+        readyInHours: number;
+    }) {
+        await connectDB();
+        const body = { category: "training", planType: "reviewed", language: "English", fields: params.fields, extras: params.extras };
+
+        let mainText = "";
+        try {
+            const mainRes = await openai.chat.completions.create({
+                model: "gpt-4o-mini",
+                messages: [
+                    { role: "system", content: "You are a structured professional generator. Always output final readable content." },
+                    { role: "user", content: buildPrompt(body) },
+                ],
+            });
+            mainText = mainRes.choices?.[0]?.message?.content?.trim() || "";
+        } catch (err) {
+            console.error("❌ Package plan generation failed:", err);
+        }
+
+        const extrasData: Record<string, string> = {};
+        for (const extra of params.extras) {
+            try {
+                const extraRes = await openai.chat.completions.create({
+                    model: "gpt-4o-mini",
+                    messages: [{ role: "user", content: buildExtraPrompt(extra, "training", params.fields, "English") }],
+                });
+                extrasData[extra] = extraRes.choices?.[0]?.message?.content?.trim() || "";
+            } catch {}
+        }
+
+        const order = await UniversalOrder.create({
+            userId: new mongoose.Types.ObjectId(params.userId),
+            email: params.email,
+            category: "training",
+            fields: params.fields,
+            planType: "reviewed",
+            extras: params.extras,
+            totalTokens: 0,
+            language: "English",
+            response: mainText,
+            extrasData,
+            consents: {},
+            status: "pending",
+            readyAt: new Date(Date.now() + params.readyInHours * 60 * 60 * 1000),
+            notified: false,
+        });
+        return order;
+    },
+
     async getOrders(userId: string) {
         await connectDB();
 

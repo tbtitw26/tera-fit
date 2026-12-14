@@ -1,11 +1,17 @@
-import React from 'react';
-import Dashboard from "@/components/features/dashboard/Dashboard";
-import ManualGenerator from "@/components/widgets/manual-generator/ManualGenerator";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import OrderForm from "@/components/widgets/order-form/OrderForm";
 
-const Page = () => {
-    return (
-        <ManualGenerator/>
-    );
+export const metadata: Metadata = {
+    title: "Start your program",
+    description: "Choose a coaching package and a coach, tell us about your goal and pay in one step.",
+    alternates: { canonical: "/dashboard" },
 };
 
-export default Page;
+export default function Page() {
+    return (
+        <Suspense fallback={null}>
+            <OrderForm />
+        </Suspense>
+    );
+}

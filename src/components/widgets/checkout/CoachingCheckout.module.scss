@@ -1,0 +1,81 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+
+  input { width: 100%; }
+}
+
+.smallLabel {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fieldError {
+  font-size: 12px;
+  color: var(--error-color);
+}
+
+.formError {
+  font-size: 14px;
+  color: var(--error-color);
+  background: rgba(220, 38, 38, 0.06);
+  border-radius: 8px;
+  padding: 10px 12px;
+
+  a { text-decoration: underline; font-weight: 600; }
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+
+  a { color: var(--primary-color); text-decoration: underline; }
+}
+
+.optionRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--tertiary-color);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+
+  input { margin-top: 3px; flex: 0 0 auto; }
+}
+
+.select {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  font-size: 14px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+}
+
+.included {
+  margin: 18px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--tertiary-color);
+  font-size: 14px;
+  line-height: 1.5;
+
+  ul { margin: 8px 0; padding-left: 18px; }
+  p { font-size: 13px; color: var(--text-secondary); }
+}
