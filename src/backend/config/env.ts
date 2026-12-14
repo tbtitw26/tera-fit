@@ -25,4 +25,7 @@ export const ENV = {
     SMTP_PASS: env("SMTP_PASS", ""),
     EMAIL_FROM: env("EMAIL_FROM", ""),
     RESEND_API: env("RESEND_API", ""),
+    PSPY_API_URL: env("PSPY_API_URL", "https://engine.pspy.io"),
+    PSPY_API_KEY: env("PSPY_API_KEY", ""),
+    PSPY_SIGNING_KEY: env("PSPY_SIGNING_KEY", ""),
 };

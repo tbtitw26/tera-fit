@@ -35,7 +35,7 @@ type BillingDetails = {
 type ConsentField = "agreed" | "expressConsent";
 
 const Checkout = () => {
-    const {plan, setPlan, clearPlan} = useCheckoutStore();
+    const {plan, setPlan} = useCheckoutStore();
 
     const [activePlan, setActivePlan] = useState<Plan | null>(plan ?? null);
     const [agreed, setAgreed] = useState(false);
@@ -146,25 +146,25 @@ const Checkout = () => {
         try {
             setLoading(true);
 
-            const res = await fetch("/api/user/buy-tokens", {
+            const res = await fetch("/api/payments/pspy/create", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
-                    currency,                 // ✅ required by backend
-                    amount: amountForBackend, // ✅ required by backend
+                    currency,
+                    amount: amountForBackend,
+                    planTitle: activePlan.title,
                     digitalServiceImmediateConsent: expressConsent,
+                    billingAddress: billingDetails,
                 }),
             });
 
-            const data = await res.json().catch((): PaymentErrorResponse => ({}));
+            const data = await res.json().catch((): PaymentErrorResponse & { redirectUrl?: string } => ({}));
 
-            if (!res.ok) {
-                throw new Error(data?.message ?? "Payment failed");
+            if (!res.ok || !data?.redirectUrl) {
+                throw new Error(data?.message ?? "Payment initialization failed");
             }
 
-            localStorage.removeItem("selectedPlan");
-            clearPlan();
-            window.location.href = "/profile";
+            window.location.href = data.redirectUrl;
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Payment failed";
             alert(message);
@@ -273,14 +273,12 @@ const Checkout = () => {
 
                 <div className={styles.payment}>
                     <h2>Payment Details</h2>
+                    <p style={{ marginBottom: "16px", fontSize: "14px", opacity: 0.85 }}>
+                        Enter your billing address below. You will be redirected to our secure payment
+                        gateway to complete your payment.
+                    </p>
 
                     <form onSubmit={handlePay}>
-                        <input type="text" placeholder="Card number"/>
-                        <div className={styles.row}>
-                            <input type="text" placeholder="MM/YY"/>
-                            <input type="text" placeholder="CVV"/>
-                        </div>
-                        <input type="text" placeholder="Cardholder name"/>
 
                         <div className={styles.billingDetails}>
                             <h3>Billing Address</h3>
