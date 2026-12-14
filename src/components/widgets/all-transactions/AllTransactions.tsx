@@ -96,11 +96,11 @@ export default function TransactionHistory() {
                                     : styles.amountSpend
                             }
                         >
-                            {t.type === "add" ? "+" : "-"}{sign}{convertFromBase(t.amount / 100).toFixed(2)}
+                            {t.type === "add" ? "+" : "-"}{sign}{convertFromBase(t.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
 
                         <span className={styles.balance}>
-                            {sign}{convertFromBase(t.balanceAfter / 100).toFixed(2)}
+                            {sign}{convertFromBase(t.balanceAfter / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                     </div>
                 ))}

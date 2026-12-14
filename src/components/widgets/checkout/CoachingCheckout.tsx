@@ -74,6 +74,8 @@ export default function CoachingCheckout() {
     useEffect(() => {
         setDraft(loadOrderDraft());
         setLoaded(true);
+        // the order form can be long on mobile; start the checkout from the top
+        window.scrollTo(0, 0);
     }, []);
 
     useEffect(() => {

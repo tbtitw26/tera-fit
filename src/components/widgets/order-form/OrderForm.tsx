@@ -31,6 +31,7 @@ import {
     UPSELLS,
     upsellPrice,
     type PackageId,
+    type TrainerLevel,
     type UpsellId,
 } from "@/data/coaching";
 import { QUIZ_STORAGE_KEY, saveOrderDraft, type OrderDraft } from "@/data/orderDraft";
@@ -99,14 +100,32 @@ export default function OrderForm() {
     const renewFromId = params.get("renew") || undefined;
     const upgradeFromId = params.get("upgrade") || undefined;
 
-    // Pre-fill the questionnaire from the quiz (saved in localStorage by /get-started).
+    // Pre-fill the questionnaire from the quiz (saved in localStorage by /get-started),
+    // then, if the visitor picked a coach level on /pricing, pre-select a coach of that level.
     useEffect(() => {
+        let quizGoal: string | undefined;
+        let quizTrainer = false;
         try {
+            prefillFromQuiz();
+        } catch {
+            /* ignore broken storage */
+        }
+        const wantedLevel = params.get("level") as TrainerLevel | null;
+        if (!params.get("trainer") && !quizTrainer && wantedLevel && TRAINER_LEVELS[wantedLevel]) {
+            const pkgNow = getPackage(params.get("package")) || getPackage(DEFAULT_PACKAGE_ID)!;
+            const pick = rankTrainersForGoal(experts, quizGoal || "fat_loss").find(
+                (t) => getTrainerLevel(t) === wantedLevel && trainerFitsPackage(pkgNow, wantedLevel) && spotsLeft(t) > 0
+            );
+            if (pick) setTrainerId(pick.id);
+        }
+
+        function prefillFromQuiz() {
             const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
             if (!raw) return;
             const q = JSON.parse(raw);
             const a = q?.answers;
             if (!a) return;
+            quizGoal = a.goal;
             if (a.goal) setGoal(a.goal);
             if (a.experience) setExperience(a.experience);
             if (a.daysPerWeek) setDaysPerWeek(String(a.daysPerWeek));
@@ -116,10 +135,11 @@ export default function OrderForm() {
             if (!params.get("quiz") && q.id) setQuizId(q.id);
             if (!params.get("package") && q.recommendedPackage && getPackage(q.recommendedPackage))
                 setPackageId(q.recommendedPackage);
-            if (!params.get("trainer") && q.trainerIds?.[0]) setTrainerId(q.trainerIds[0]);
+            if (!params.get("trainer") && q.trainerIds?.[0]) {
+                setTrainerId(q.trainerIds[0]);
+                quizTrainer = true;
+            }
             setPrefilled(true);
-        } catch {
-            /* ignore broken storage */
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

@@ -14,7 +14,7 @@ export default function BalanceCard() {
     if (!user) return null;
 
     const balanceEur = user.tokens / 100;
-    const balanceConverted = convertFromBase(balanceEur).toFixed(2);
+    const balanceConverted = convertFromBase(balanceEur).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const hint = balanceHint(balanceEur);
     const fmt = (eur: number) => `${sign}${Math.ceil(convertFromBase(eur)).toLocaleString("en-US")}`;
 
