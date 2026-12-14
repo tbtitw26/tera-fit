@@ -95,11 +95,30 @@ async function pspyRequest<T>(path: string, init?: RequestInit): Promise<T> {
     }
 
     if (!response.ok) {
-        const message =
+        const errorDetails =
+            parsed && "errors" in parsed && Array.isArray(parsed.errors)
+                ? parsed.errors
+                      .map((item: unknown) => {
+                          if (item && typeof item === "object") {
+                              const field = "field" in item ? String(item.field) : "";
+                              const msg =
+                                  "defaultMessage" in item ? String(item.defaultMessage) : "";
+                              return field && msg ? `${field}: ${msg}` : msg || field;
+                          }
+                          return "";
+                      })
+                      .filter(Boolean)
+                      .join("; ")
+                : "";
+
+        const baseMessage =
             (parsed && "message" in parsed && typeof parsed.message === "string" && parsed.message) ||
             (parsed && "error" in parsed && typeof parsed.error === "string" && parsed.error) ||
             `pspy API error (${response.status})`;
-        throw new Error(message);
+
+        const fullMessage = errorDetails ? `${baseMessage} (${errorDetails})` : baseMessage;
+        console.error("❌ pspy API error:", response.status, fullMessage, parsed);
+        throw new Error(fullMessage);
     }
 
     if (!parsed || !("result" in parsed)) {

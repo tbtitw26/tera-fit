@@ -49,8 +49,9 @@ function formatDateOfBirth(date?: Date): string | undefined {
 
 function formatPhone(phone?: string): string | undefined {
     if (!phone) return undefined;
-    const cleaned = phone.replace(/^\+/, "").trim();
+    const cleaned = phone.replace(/^\+/, "").replace(/\s+/g, " ").trim();
     if (!cleaned || cleaned.length > 18) return undefined;
+    if (!/^\d{1,4} \d{4,14}$/.test(cleaned)) return undefined;
     return cleaned;
 }
 
