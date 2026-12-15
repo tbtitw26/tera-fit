@@ -27,7 +27,7 @@ export default function EnrollmentsList({ enrollments }: { enrollments: Enrollme
                         {e.packageType === "coaching" && e.status !== "cancelled" ? (
                             <Link href="/my-program" className={styles.link}>Open</Link>
                         ) : (
-                            <span className={styles.linkMuted}>{e.packageType === "one_time" ? "PDF below" : ""}</span>
+                            <span className={styles.linkMuted}>{e.packageType === "one_time" ? ((e.planOrderIds?.length ?? 0) > 0 ? "Plan below" : "Preparing…") : ""}</span>
                         )}
                     </div>
                 ))}

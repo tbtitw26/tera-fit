@@ -41,7 +41,7 @@ export default function Dashboard({ enrollments = [] }: { enrollments?: Enrollme
             <div className={styles.content}>{activeTab === "orders" ? (
                 <>
                     <EnrollmentsList enrollments={enrollments} />
-                    <AllOrders />
+                    <AllOrders hasPackages={enrollments.length > 0} />
                 </>
             ) : (
                 <TransactionHistory />
