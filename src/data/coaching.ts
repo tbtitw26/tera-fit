@@ -424,7 +424,7 @@ export const TOP_UP_TIERS: Array<{ amount: number; covers: string }> = [
     { amount: 500, covers: "Coaching 3 + add-ons" },
     { amount: 1000, covers: "Transformation 6 + add-ons" },
 ];
-export const TOP_UP_MIN = 50;
+export const TOP_UP_MIN = 5;
 export const TOP_UP_DEFAULT_CUSTOM = 500;
 
 /** "Enough for Program 12" / "€X more for Coaching 3". Amounts in EUR. */
