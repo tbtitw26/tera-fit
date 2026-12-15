@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { motion } from "framer-motion";
@@ -10,6 +11,7 @@ import styles from "./ManualGenerator.module.scss";
 import { useAlert } from "@/context/AlertContext";
 import { useUser } from "@/context/UserContext";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useCheckoutStore } from "@/utils/store";
 
 import { experts } from "@/data/experts";
 import { media } from "@/resources/media";
@@ -180,7 +182,9 @@ function durationToPercent(d: Duration) {
 export default function ManualGenerator() {
     const { showAlert } = useAlert();
     const user = useUser();
-    const { sign, convertFromBase } = useCurrency();
+    const router = useRouter();
+    const { setPlan } = useCheckoutStore();
+    const { sign, convertFromBase, currency } = useCurrency();
 
     const tokensToDisplay = (tokens: number) => convertFromBase(tokens / 100).toFixed(2);
 
@@ -236,15 +240,25 @@ export default function ManualGenerator() {
                 setSubmitting(true);
 
                 try {
+                    if (!user) {
+                        showAlert("Sign in required", "Please sign in to continue", "info");
+                        setTimeout(() => router.push("/sign-in"), 900);
+                        return;
+                    }
+
                     const isAi = values.planMode === "ai";
                     const healthDataSubmitted = Boolean(values.limitations?.trim());
+                    const selectedCoachUsername = isAi
+                        ? undefined
+                        : experts.find((c) => c.id === values.coachId)?.username;
+                    const totalTokens = calcTotalTokens(values);
 
                     const payload = {
                         category: "training",
                         planType: isAi ? "default" : "reviewed",
                         language: "English",
                         extras: values.extras,
-                        totalTokens: calcTotalTokens(values),
+                        totalTokens,
                         email: user?.email,
 
                         fields: {
@@ -264,7 +278,7 @@ export default function ManualGenerator() {
                             focusAreas: values.focusAreas,
                             limitations: values.limitations?.trim() || undefined,
 
-                            coach: isAi ? undefined : experts.find((c) => c.id === values.coachId)?.username,
+                            coach: selectedCoachUsername,
                         },
 
                         consents: {
@@ -289,6 +303,28 @@ export default function ManualGenerator() {
                         },
                     };
 
+                    const redirectToPayment = () => {
+                        const plan = {
+                            title: isAi
+                                ? "AI Instant Plan"
+                                : `Trainer Plan${selectedCoachUsername ? ` (${selectedCoachUsername})` : ""}`,
+                            price: totalTokens / 100,
+                            tokens: totalTokens,
+                            currency,
+                            variant: isAi ? "ai" : "coach",
+                        };
+
+                        localStorage.setItem("pendingProgramOrder", JSON.stringify(payload));
+                        setPlan(plan);
+                        localStorage.setItem("selectedPlan", JSON.stringify(plan));
+                        router.push("/checkout");
+                    };
+
+                    if ((user.tokens || 0) < totalTokens) {
+                        redirectToPayment();
+                        return;
+                    }
+
                     const res = await fetch("/api/universal/create-order", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -297,7 +333,7 @@ export default function ManualGenerator() {
                     });
 
                     const data = await res.json();
-                    if (res.ok)
+                    if (res.ok) {
                         showAlert(
                             "Success",
                             isAi
@@ -305,7 +341,14 @@ export default function ManualGenerator() {
                                 : "Your training plan has been ordered! Your trainer will prepare it within 12–24 hours.",
                             "success"
                         );
-                    else showAlert("Error", data?.message || "Failed to save", "error");
+                    } else if (
+                        typeof data?.message === "string" &&
+                        data.message.toLowerCase().includes("insufficient tokens")
+                    ) {
+                        redirectToPayment();
+                    } else {
+                        showAlert("Error", data?.message || "Failed to save", "error");
+                    }
                 } catch {
                     showAlert("Error", "Network or server issue", "error");
                 } finally {
