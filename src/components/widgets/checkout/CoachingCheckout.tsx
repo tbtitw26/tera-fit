@@ -185,6 +185,7 @@ export default function CoachingCheckout() {
                     useBalance: Boolean(user) && useBalance,
                     installments: canInstall && installments,
                     currency,
+                    billingAddress: billing,
                     consents: {
                         terms,
                         immediateStart: { given: immediateStart, wording: IMMEDIATE_START_TEXT },
@@ -194,6 +195,11 @@ export default function CoachingCheckout() {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data?.message || "Payment failed");
+
+            if (data?.redirectUrl) {
+                window.location.href = data.redirectUrl;
+                return;
+            }
 
             clearOrderDraft();
             localStorage.removeItem("terafit_quiz");
@@ -367,14 +373,10 @@ export default function CoachingCheckout() {
 
                         <h2>Payment Details</h2>
                         {byCard > 0 ? (
-                            <>
-                                <input type="text" placeholder="Card number" autoComplete="cc-number" inputMode="numeric" />
-                                <div className={base.row}>
-                                    <input type="text" placeholder="MM/YY" autoComplete="cc-exp" />
-                                    <input type="text" placeholder="CVV" autoComplete="cc-csc" inputMode="numeric" />
-                                </div>
-                                <input type="text" placeholder="Cardholder name" autoComplete="cc-name" />
-                            </>
+                            <p className={styles.note}>
+                                Enter your billing address below. You will be redirected to our secure payment
+                                gateway to complete your card payment.
+                            </p>
                         ) : (
                             <p className={styles.note}>Your balance covers this payment — no card needed.</p>
                         )}

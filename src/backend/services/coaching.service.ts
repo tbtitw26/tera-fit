@@ -106,6 +106,75 @@ function planFields(enr: EnrollmentDocument, pkg: CoachingPackage, block: number
 }
 
 export const coachingService = {
+    async previewCheckout(userId: string, body: CheckoutBody) {
+        await connectDB();
+
+        const pkg = getPackage(body.packageId);
+        if (!pkg) throw new Error("Unknown package");
+
+        const trainer = experts.find((e) => e.id === body.trainerId);
+        if (!trainer) throw new Error("Please choose a trainer");
+        const level = getTrainerLevel(trainer);
+        if (!trainerFitsPackage(pkg, level)) throw new Error(`${pkg.title} is available with Elite coaches only`);
+        if (pkg.type === "coaching" && spotsLeft(trainer) <= 0)
+            throw new Error(`${trainer.username} is fully booked this month. Please choose another coach.`);
+
+        const consents = body.consents || {};
+        if (!consents.terms) throw new Error("Please accept the Terms & Conditions");
+        if (consents.immediateStart?.given !== true)
+            throw new Error("Please confirm that your program may start immediately");
+        const limitations = String(body.intake?.limitations || "").trim();
+        if (limitations && consents.healthData?.given !== true)
+            throw new Error("Explicit consent is required to process health-related information");
+
+        const user = await User.findById(userId);
+        if (!user) throw new Error("User not found");
+
+        let renewal = false;
+        if (body.renewFromId && mongoose.isValidObjectId(body.renewFromId)) {
+            const renewFrom = await Enrollment.findOne({ _id: body.renewFromId, userId });
+            const daysLeft = renewFrom ? (renewFrom.endDate.getTime() - Date.now()) / DAY : -1;
+            renewal = Boolean(
+                renewFrom && renewFrom.packageType === "coaching" && pkg.type === "coaching" &&
+                daysLeft <= RENEWAL_WINDOW_DAYS && daysLeft > -RENEWAL_WINDOW_DAYS
+            );
+        }
+
+        let upgradeCredit = 0;
+        if (body.upgradeFromId && mongoose.isValidObjectId(body.upgradeFromId) && pkg.type === "coaching") {
+            const upgradeFrom = await Enrollment.findOne({ _id: body.upgradeFromId, userId });
+            if (
+                upgradeFrom && upgradeFrom.packageType === "one_time" && !upgradeFrom.upgradedToId &&
+                Date.now() - upgradeFrom.createdAt.getTime() <= UPGRADE_WINDOW_DAYS * DAY
+            ) {
+                upgradeCredit = upgradeFrom.pricing?.packagePrice || 0;
+            }
+        }
+
+        const upsellIds = (body.upsells || []).filter((id) => UPSELLS.some((u) => u.id === id));
+        const quote = quoteOrder({ packageId: pkg.id, level, upsells: upsellIds, upgradeCredit, renewal });
+        if (!quote) throw new Error("Could not price the order");
+
+        const currency = RATES_FROM_EUR[body.currency || "EUR"] ? body.currency || "EUR" : "EUR";
+        const rate = RATES_FROM_EUR[currency] ?? 1;
+        const useInstallments = Boolean(body.installments) && installmentsAvailable(quote.total);
+        const dueNow = useInstallments ? round2(quote.total / INSTALLMENTS_COUNT) : quote.total;
+
+        const balanceEur = (user.tokens || 0) / 100;
+        const fromBalance = body.useBalance ? round2(Math.min(balanceEur, dueNow)) : 0;
+        const byCardEur = round2(dueNow - fromBalance);
+        const byCardInCurrency = round2(byCardEur * rate);
+
+        return {
+            pkg,
+            quote,
+            currency,
+            fromBalance,
+            byCardEur,
+            byCardInCurrency,
+        };
+    },
+
     async checkout(userId: string, body: CheckoutBody) {
         await connectDB();
 

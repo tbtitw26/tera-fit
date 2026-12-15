@@ -8,6 +8,7 @@ import {
 } from "@/backend/models/paymentOrder.model";
 import { userService } from "@/backend/services/user.service";
 import { userController } from "@/backend/controllers/user.controller";
+import { coachingService, type CheckoutBody } from "@/backend/services/coaching.service";
 import { pspyService, PspyPaymentResult } from "@/backend/services/pspy.service";
 import { getAllowedCountryByValue } from "@/utils/countries";
 
@@ -31,6 +32,22 @@ export interface CreateRedirectPaymentInput {
     amount: number;
     planTitle?: string;
     digitalServiceImmediateConsent: boolean;
+    billingAddress: {
+        address: string;
+        city: string;
+        postalCode: string;
+        country: string;
+    };
+    appBaseUrl?: string;
+}
+
+export interface CreateCoachingRedirectPaymentInput {
+    userId: string;
+    currency: string;
+    amount: number;
+    tokensEquivalent: number;
+    planTitle: string;
+    coachingPayload: CheckoutBody;
     billingAddress: {
         address: string;
         city: string;
@@ -153,6 +170,95 @@ export const paymentOrderService = {
         }
     },
 
+    async createCoachingRedirectPayment(input: CreateCoachingRedirectPaymentInput) {
+        await connectDB();
+
+        const currency = input.currency.toUpperCase();
+        const rate = RATES_FROM_EUR[currency];
+        if (!rate) {
+            throw new Error("Unsupported currency");
+        }
+
+        const numericAmount = Number(input.amount);
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+            throw new Error("Invalid payment amount");
+        }
+
+        const countryOption = getAllowedCountryByValue(input.billingAddress.country);
+        if (!countryOption) {
+            throw new Error("Please enter a valid supported billing country");
+        }
+
+        const user = await userService.getUserById(input.userId);
+        const chargeAmount = Math.round(numericAmount * 100) / 100;
+        const referenceId = `tf_${crypto.randomUUID().replace(/-/g, "")}`;
+        const baseUrl = (input.appBaseUrl || ENV.APP_URL).replace(/\/+$/, "");
+
+        const billingAddress = {
+            addressLine1: input.billingAddress.address.trim().slice(0, 300),
+            city: input.billingAddress.city.trim().slice(0, 50),
+            countryCode: countryOption.alpha2.toUpperCase(),
+            postalCode: input.billingAddress.postalCode.trim().slice(0, 12),
+        };
+
+        const order = await PaymentOrder.create({
+            userId: user._id,
+            referenceId,
+            pspyState: "CHECKOUT",
+            paymentType: "DEPOSIT",
+            orderKind: "coaching",
+            amount: chargeAmount,
+            currency,
+            tokens: Math.max(0, Math.round(input.tokensEquivalent)),
+            planTitle: input.planTitle.trim() || "Coaching package",
+            digitalServiceImmediateConsent: true,
+            billingAddress,
+            coachingPayload: input.coachingPayload as unknown as Record<string, unknown>,
+        });
+
+        try {
+            const pspyResult = await pspyService.createDepositPayment({
+                referenceId,
+                paymentType: "DEPOSIT",
+                amount: chargeAmount,
+                currency,
+                description: `Tera Fit - ${order.planTitle}`,
+                returnUrl: `${baseUrl}/checkout/result?referenceId=${encodeURIComponent(referenceId)}`,
+                webhookUrl: `${baseUrl}/api/payments/pspy/webhook`,
+                customer: {
+                    referenceId: user._id.toString(),
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    phone: formatPhone(user.phoneNumber || user.phone),
+                    dateOfBirth: formatDateOfBirth(user.dateOfBirth || user.birthDate),
+                },
+                billingAddress,
+            });
+
+            if (!pspyResult.redirectUrl) {
+                throw new Error("Payment gateway did not return a redirectUrl");
+            }
+
+            order.pspyPaymentId = pspyResult.id;
+            order.pspyState = pspyResult.state || "CHECKOUT";
+            order.redirectUrl = pspyResult.redirectUrl;
+            await order.save();
+
+            return {
+                referenceId: order.referenceId,
+                paymentId: pspyResult.id,
+                state: order.pspyState,
+                redirectUrl: pspyResult.redirectUrl,
+            };
+        } catch (error) {
+            order.pspyState = "DECLINED";
+            order.errorMessage = error instanceof Error ? error.message : "Failed to initialize payment";
+            await order.save();
+            throw error;
+        }
+    },
+
     async applyPspyUpdate(
         order: PaymentOrderDocument,
         pspyResult: Partial<PspyPaymentResult> & { state?: PspyPaymentState },
@@ -178,16 +284,39 @@ export const paymentOrderService = {
 
             if (updatedOrder) {
                 try {
-                    await userController.buyTokens(
-                        updatedOrder.userId.toString(),
-                        updatedOrder.tokens,
-                        {
-                            digitalServiceImmediateConsent:
-                                updatedOrder.digitalServiceImmediateConsent,
-                        }
-                    );
+                    if (updatedOrder.orderKind === "coaching" && updatedOrder.coachingPayload) {
+                        const checkoutResult = await coachingService.checkout(
+                            updatedOrder.userId.toString(),
+                            updatedOrder.coachingPayload as unknown as CheckoutBody
+                        );
+                        const redirectAfterSuccess =
+                            checkoutResult.enrollment.packageType === "coaching"
+                                ? "/my-program?welcome=1"
+                                : "/profile?welcome=1";
+
+                        updatedOrder.enrollmentId = checkoutResult.enrollment._id;
+                        updatedOrder.redirectAfterSuccess = redirectAfterSuccess;
+                        await updatedOrder.save();
+
+                        void checkoutResult.generateFirstPlan().catch((e) => {
+                            console.error(
+                                "❌ First plan generation failed:",
+                                checkoutResult.enrollment._id,
+                                e
+                            );
+                        });
+                    } else {
+                        await userController.buyTokens(
+                            updatedOrder.userId.toString(),
+                            updatedOrder.tokens,
+                            {
+                                digitalServiceImmediateConsent:
+                                    updatedOrder.digitalServiceImmediateConsent,
+                            }
+                        );
+                    }
                 } catch (err) {
-                    // Roll back credited flag if crediting failed so a retry can succeed
+                    // Roll back credited flag if crediting/enrollment failed so a retry can succeed
                     await PaymentOrder.findByIdAndUpdate(updatedOrder._id, {
                         $set: { credited: false, creditedAt: undefined },
                     });

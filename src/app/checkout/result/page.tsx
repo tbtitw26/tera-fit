@@ -1,14 +1,16 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCheckoutStore } from "@/utils/store";
+import { clearOrderDraft } from "@/data/orderDraft";
 import styles from "@/components/widgets/checkout/Checkout.module.scss";
 
 type PaymentStatusResponse = {
     referenceId: string;
     paymentId?: string;
+    orderKind?: "topup" | "coaching";
     state:
         | "CHECKOUT"
         | "PENDING"
@@ -22,6 +24,7 @@ type PaymentStatusResponse = {
     currency: string;
     tokens: number;
     planTitle: string;
+    redirectAfterSuccess?: string;
     errorCode?: string;
     errorMessage?: string;
     message?: string;
@@ -36,8 +39,35 @@ function CheckoutResultContent() {
     const { clearPlan } = useCheckoutStore();
 
     const [statusData, setStatusData] = useState<PaymentStatusResponse | null>(null);
+    const [programOrderStatus, setProgramOrderStatus] = useState<"idle" | "creating" | "created" | "failed">("idle");
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const programOrderStartedRef = useRef(false);
+
+    const finalizePendingProgramOrder = useCallback(async () => {
+        if (programOrderStartedRef.current) return;
+        const pendingRaw = localStorage.getItem("pendingProgramOrder");
+        if (!pendingRaw) return;
+
+        programOrderStartedRef.current = true;
+        localStorage.removeItem("pendingProgramOrder");
+        setProgramOrderStatus("creating");
+
+        try {
+            const res = await fetch("/api/universal/create-order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: pendingRaw,
+            });
+            if (!res.ok) {
+                throw new Error("Order creation failed");
+            }
+            setProgramOrderStatus("created");
+        } catch {
+            setProgramOrderStatus("failed");
+        }
+    }, []);
 
     const fetchStatus = useCallback(async () => {
         if (!referenceId) {
@@ -61,8 +91,14 @@ function CheckoutResultContent() {
             setError(null);
 
             if (data.state === "COMPLETED") {
-                localStorage.removeItem("selectedPlan");
-                clearPlan();
+                if (data.orderKind === "coaching") {
+                    clearOrderDraft();
+                    localStorage.removeItem("terafit_quiz");
+                } else {
+                    localStorage.removeItem("selectedPlan");
+                    clearPlan();
+                    void finalizePendingProgramOrder();
+                }
             }
 
             return data;
@@ -73,7 +109,7 @@ function CheckoutResultContent() {
         } finally {
             setLoading(false);
         }
-    }, [referenceId, clearPlan]);
+    }, [referenceId, clearPlan, finalizePendingProgramOrder]);
 
     useEffect(() => {
         let active = true;
@@ -142,10 +178,32 @@ function CheckoutResultContent() {
                     ) : state === "COMPLETED" ? (
                         <div>
                             <h2>Payment Successful</h2>
-                            <p style={{ margin: "12px 0" }}>
-                                Your payment for <strong>{statusData?.planTitle}</strong> has been completed
-                                and <strong>{statusData?.tokens} tokens</strong> have been added to your balance.
-                            </p>
+                            {statusData?.orderKind === "coaching" ? (
+                                <p style={{ margin: "12px 0" }}>
+                                    Your payment for <strong>{statusData?.planTitle}</strong> has been completed
+                                    and your coaching enrollment is now active!
+                                </p>
+                            ) : (
+                                <p style={{ margin: "12px 0" }}>
+                                    Your payment for <strong>{statusData?.planTitle}</strong> has been completed
+                                    and <strong>{statusData?.tokens} tokens</strong> have been added to your balance.
+                                </p>
+                            )}
+                            {programOrderStatus === "creating" && (
+                                <p style={{ margin: "8px 0" }}>
+                                    Submitting your training program order...
+                                </p>
+                            )}
+                            {programOrderStatus === "created" && (
+                                <p style={{ margin: "8px 0" }}>
+                                    Your training program order has been placed and is now available in your profile!
+                                </p>
+                            )}
+                            {programOrderStatus === "failed" && (
+                                <p style={{ margin: "8px 0" }}>
+                                    Your tokens were added to your balance, but we could not submit the program order automatically. You can place it from the Plans page.
+                                </p>
+                            )}
                             <div className={styles.line} />
                             <div className={styles.itemRow}>
                                 <p>Amount Paid</p>
@@ -158,12 +216,24 @@ function CheckoutResultContent() {
                                 <span>{statusData?.state}</span>
                             </div>
                             <div style={{ display: "flex", gap: "12px", marginTop: "24px", flexWrap: "wrap" }}>
-                                <Link href="/profile" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>
-                                    Go to Profile
-                                </Link>
-                                <Link href="/dashboard" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>
-                                    Go to Dashboard
-                                </Link>
+                                {statusData?.orderKind === "coaching" ? (
+                                    <a
+                                        href={statusData.redirectAfterSuccess || "/my-program?welcome=1"}
+                                        className={styles.payButton}
+                                        style={{ textAlign: "center", textDecoration: "none" }}
+                                    >
+                                        Continue to Program
+                                    </a>
+                                ) : (
+                                    <>
+                                        <Link href="/profile" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>
+                                            Go to Profile
+                                        </Link>
+                                        <Link href="/dashboard" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>
+                                            Go to Dashboard
+                                        </Link>
+                                    </>
+                                )}
                             </div>
                         </div>
                     ) : state === "DECLINED" || state === "CANCELLED" ? (
@@ -174,7 +244,11 @@ function CheckoutResultContent() {
                                     "Your payment was not completed. No funds were added to your balance."}
                             </p>
                             <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                                <Link href="/checkout" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>
+                                <Link
+                                    href={statusData?.orderKind === "coaching" ? "/checkout/coaching" : "/checkout"}
+                                    className={styles.payButton}
+                                    style={{ textAlign: "center", textDecoration: "none" }}
+                                >
                                     Try Again
                                 </Link>
                                 <Link href="/pricing" className={styles.payButton} style={{ textAlign: "center", textDecoration: "none" }}>

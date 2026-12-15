@@ -15,6 +15,7 @@ export interface PaymentOrderDocument extends Document {
     pspyPaymentId?: string;
     pspyState: PspyPaymentState;
     paymentType: "DEPOSIT";
+    orderKind: "topup" | "coaching";
     amount: number;
     currency: string;
     tokens: number;
@@ -27,6 +28,9 @@ export interface PaymentOrderDocument extends Document {
         countryCode: string;
         postalCode: string;
     };
+    coachingPayload?: Record<string, unknown>;
+    enrollmentId?: mongoose.Types.ObjectId;
+    redirectAfterSuccess?: string;
     credited: boolean;
     creditedAt?: Date;
     errorCode?: string;
@@ -55,6 +59,7 @@ const paymentOrderSchema = new Schema<PaymentOrderDocument>(
             default: "CHECKOUT",
         },
         paymentType: { type: String, enum: ["DEPOSIT"], default: "DEPOSIT" },
+        orderKind: { type: String, enum: ["topup", "coaching"], default: "topup" },
         amount: { type: Number, required: true },
         currency: { type: String, required: true },
         tokens: { type: Number, required: true },
@@ -67,6 +72,9 @@ const paymentOrderSchema = new Schema<PaymentOrderDocument>(
             countryCode: { type: String },
             postalCode: { type: String },
         },
+        coachingPayload: { type: Schema.Types.Mixed },
+        enrollmentId: { type: Schema.Types.ObjectId, ref: "Enrollment" },
+        redirectAfterSuccess: { type: String },
         credited: { type: Boolean, default: false },
         creditedAt: { type: Date },
         errorCode: { type: String },

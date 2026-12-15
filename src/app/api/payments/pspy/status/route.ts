@@ -19,12 +19,15 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({
             referenceId: order.referenceId,
             paymentId: order.pspyPaymentId,
+            orderKind: order.orderKind || "topup",
             state: order.pspyState,
             credited: order.credited,
             amount: order.amount,
             currency: order.currency,
             tokens: order.tokens,
             planTitle: order.planTitle,
+            enrollmentId: order.enrollmentId,
+            redirectAfterSuccess: order.redirectAfterSuccess,
             errorCode: order.errorCode,
             errorMessage: order.errorMessage,
         });
