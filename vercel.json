@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "coaching-emails": {
+      "schedule": "0 * * * *",
+      "path": "/api/cron/emails",
+      "requestMethod": "GET"
+    }
+  }
+}

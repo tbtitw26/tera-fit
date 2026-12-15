@@ -9,7 +9,7 @@ import Link from "next/link";
 import { downloadUniversalPDF } from "@/pdf-creator/PdfCreator";
 import { UniversalOrderUI } from "@/types/universal-order";
 
-const AllOrders: React.FC = () => {
+const AllOrders: React.FC<{ hasPackages?: boolean }> = ({ hasPackages = false }) => {
     const { aiOrders, loading, refreshOrders } = useAllOrders();
     const { sign, convertFromBase } = useCurrency();
     const orders = aiOrders as unknown as UniversalOrderUI[];
@@ -45,6 +45,14 @@ const AllOrders: React.FC = () => {
         return <p className={styles.loading}>Loading orders…</p>;
     }
 
+    if (orders.length === 0 && hasPackages) {
+        return (
+            <div className={styles.empty}>
+                <p>Your coach is preparing your plan. It appears here in a few minutes and can be downloaded once your coach has reviewed it.</p>
+            </div>
+        );
+    }
+
     if (orders.length === 0) {
         return (
             <div className={styles.empty}>
@@ -63,7 +71,7 @@ const AllOrders: React.FC = () => {
             <header className={styles.header}>
                 <div>
                     <h3>Your Orders</h3>
-                    <p>Generated content and downloads</p>
+                    <p>Your training plans. Each plan is reviewed by your coach before it unlocks for download.</p>
                 </div>
 
                 <ButtonUI size="sm" onClick={refreshOrders}>
@@ -98,7 +106,9 @@ const AllOrders: React.FC = () => {
                         </span>
 
                         <span className={styles.tokens}>
-                            -{sign}{convertFromBase(order.totalTokens / 100).toFixed(2)}
+                            {order.totalTokens > 0
+                                ? `-${sign}${convertFromBase(order.totalTokens / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                : "Included"}
                         </span>
 
                         <span className={order.status === "ready" ? styles.statusReady : styles.statusPending}>
@@ -115,9 +125,12 @@ const AllOrders: React.FC = () => {
                                 type="button"
                                 className={styles.download}
                                 disabled={order.status !== "ready"}
+                                title={order.status === "ready" ? undefined : order.readyAt
+                                    ? `Your coach is reviewing this plan. Available by ${new Date(order.readyAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`
+                                    : "Your coach is reviewing this plan."}
                                 onClick={() => handleDownload(order)}
                             >
-                                {order.status === "ready" ? "Download" : "Pending"}
+                                {order.status === "ready" ? "Download" : "In review"}
                             </button>
                         </div>
                     </div>

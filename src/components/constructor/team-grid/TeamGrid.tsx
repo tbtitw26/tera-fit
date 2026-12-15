@@ -27,7 +27,7 @@ const TeamGrid: React.FC<TeamGridProps> = ({
                                                description,
                                                members,
                                                viewAllText = "View all chefs",
-                                               viewAllLink = "/extra/chefs",
+                                               viewAllLink = "/trainers",
                                            }) => {
     return (
         <section className={styles.section}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LEVEL_ORDER, TRAINER_LEVELS } from "@/data/coaching";
 import styles from "./ExpertFilterBar.module.scss";
 
 type Props = {
@@ -9,8 +10,8 @@ type Props = {
     onSpecialtyChange: (v: string) => void;
     level: string;
     onLevelChange: (v: string) => void;
-    rating: string; // додано
-    onRatingChange: (v: string) => void; // додано
+    rating: string;
+    onRatingChange: (v: string) => void;
     specialties: string[];
 };
 
@@ -21,8 +22,8 @@ export default function ExpertsFilterBar({
                                              onSpecialtyChange,
                                              level,
                                              onLevelChange,
-                                             rating,           // додано
-                                             onRatingChange,   // додано
+                                             rating,
+                                             onRatingChange,
                                              specialties,
                                          }: Props) {
     return (
@@ -65,9 +66,9 @@ export default function ExpertsFilterBar({
                 </div>
             </div>
 
-            {/* LEVEL */}
+            {/* COACH LEVEL */}
             <div className={styles.section}>
-                <p className={styles.label}>Experience Level</p>
+                <p className={styles.label}>Coach level</p>
                 <div className={styles.radioGroup}>
                     <label>
                         <input
@@ -76,35 +77,19 @@ export default function ExpertsFilterBar({
                             checked={!level}
                             onChange={() => onLevelChange("")}
                         />
-                        All Levels
+                        All levels
                     </label>
-                    <label>
-                        <input
-                            type="radio"
-                            name="level"
-                            checked={level === "beginner"}
-                            onChange={() => onLevelChange("beginner")}
-                        />
-                        Beginner
-                    </label>
-                    <label>
-                        <input
-                            type="radio"
-                            name="level"
-                            checked={level === "intermediate"}
-                            onChange={() => onLevelChange("intermediate")}
-                        />
-                        Intermediate
-                    </label>
-                    <label>
-                        <input
-                            type="radio"
-                            name="level"
-                            checked={level === "advanced"}
-                            onChange={() => onLevelChange("advanced")}
-                        />
-                        Advanced
-                    </label>
+                    {LEVEL_ORDER.map((id) => (
+                        <label key={id}>
+                            <input
+                                type="radio"
+                                name="level"
+                                checked={level === id}
+                                onChange={() => onLevelChange(id)}
+                            />
+                            {TRAINER_LEVELS[id].label}
+                        </label>
+                    ))}
                 </div>
             </div>
 

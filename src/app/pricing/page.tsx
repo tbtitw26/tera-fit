@@ -1,115 +1,93 @@
 "use client";
 
-import Grid from "@/components/constructor/grid/Grid";
-import PricingCard from "@/components/constructor/pricing-card/PricingCard";
-import ValuesIcons from "@/components/constructor/values-icons/ValuesIcons";
-import HowItWorksSection from "@/components/sections/how-it-works-section/HowItWorksSection";
 import FAQ from "@/components/constructor/faq/FAQ";
+import TestimonialsSlider from "@/components/constructor/testimonials-slider/TestimonialsSlider";
 import PromoSection from "@/components/sections/promo-section/PromoSection";
+import PackagesGrid from "@/components/features/packages/PackagesGrid";
+import PackageComparison from "@/components/features/packages/PackageComparison";
+import GuaranteeBlock from "@/components/features/packages/GuaranteeBlock";
+import { CLIENT_REVIEWS } from "@/components/features/packages/clientReviews";
+import {
+    INSTALLMENTS_COUNT,
+    INSTALLMENTS_ENABLED,
+    INSTALLMENTS_MIN_PRICE,
+    RENEWAL_DISCOUNT,
+    RENEWAL_WINDOW_DAYS,
+    TRAINER_LEVELS,
+} from "@/data/coaching";
+import { useFormatPrice } from "@/components/features/packages/useFormatPrice";
 
 export default function PricingPage() {
+    const formatPrice = useFormatPrice();
+
+    const faq = [
+        {
+            question: "What's included in a coaching package?",
+            answer:
+                "Every coaching package includes an intake questionnaire and onboarding call, a personal training plan, a nutrition plan with macros, weekly check-ins with coach feedback and chat with your coach. Transformation 6 adds technique video reviews and a monthly call; Elite 12 adds calls twice a month and priority chat.",
+        },
+        {
+            question: "How often is my plan updated?",
+            answer:
+                "Your coach reviews and updates your training plan every 4 weeks, based on your check-ins. Smaller adjustments can happen in between if something isn't working.",
+        },
+        {
+            question: "How fast does my coach reply?",
+            answer: `Within ${TRAINER_LEVELS.standard.chatReplyHours} hours on every coaching package. Elite coaches and Elite 12 include priority chat with replies within ${TRAINER_LEVELS.elite.chatReplyHours} hours.`,
+        },
+        {
+            question: "Can I pay in installments?",
+            answer: INSTALLMENTS_ENABLED
+                ? `Yes. Plans from ${formatPrice(INSTALLMENTS_MIN_PRICE)} can be paid in ${INSTALLMENTS_COUNT} installments. The option is shown at checkout.`
+                : "Not yet — packages are paid in full at checkout. We'll show the installment option on eligible plans once it's available.",
+        },
+        {
+            question: "Can I pause my package?",
+            answer:
+                "Yes — for holidays, illness or injury you can pause for up to 4 weeks per package. Your remaining weeks are kept for when you return.",
+        },
+        {
+            question: "Can I switch coaches?",
+            answer:
+                "Yes. One coach switch per package is free. Contact support and we'll move you to another coach of the same level; your plan and check-in history move with you.",
+        },
+        {
+            question: "What happens when my package ends?",
+            answer: `Coaching stops automatically — there's no auto-renewal. ${RENEWAL_WINDOW_DAYS} days before the end you'll get an offer to continue with ${Math.round(
+                RENEWAL_DISCOUNT * 100
+            )}% off your next package, and you keep your plan to train on your own.`,
+        },
+        {
+            question: "Which currencies can I pay in?",
+            answer: "EUR, GBP and USD. Switch the currency in the header — prices update everywhere on the site.",
+        },
+    ];
+
     return (
         <>
             <PromoSection
-                eyebrow="Pricing"
-                title="Flexible Pricing for"
-                highlight="Specialist Training"
-                description="Top up your balance once and use it for specialist-made programs. No subscriptions. No hidden fees. Pay only when you need a plan."
+                eyebrow="Plans"
+                title="Coaching Packages With a"
+                highlight="Personal Trainer"
+                description="Three, six or twelve months with a coach who builds your plan, reads your weekly check-ins and updates the plan every 4 weeks. Prices include VAT."
             />
 
-            <Grid
-                title="Top Up Your Balance"
-                description="No subscriptions. Add funds and order a specialist plan anytime."
-                columns={4}
-                gap="2rem"
-            >
-                <PricingCard
-                    variant="starter"
-                    title="Starter"
-                    price="€5"
-                    tokens={500}
-                    badgeTop="Start"
-                    description="Ideal to test the platform or cover part of a specialist order."
-                    buttonText="Top Up €5"
+            <PackagesGrid showLevelToggle />
+
+            <GuaranteeBlock />
+
+            {CLIENT_REVIEWS.length > 0 && (
+                <TestimonialsSlider
+                    label="Reviews"
+                    title="What Our Clients Say"
+                    description="Feedback from people who trained with our coaches."
+                    testimonials={CLIENT_REVIEWS}
                 />
+            )}
 
-                <PricingCard
-                    variant="pro"
-                    title="Athlete"
-                    price="€19"
-                    tokens={1900}
-                    badgeTop="Popular"
-                    description="Great for regular updates and specialist-made programs when your goals change."
-                    buttonText="Top Up €19"
-                />
+            <PackageComparison />
 
-                <PricingCard
-                    variant="premium"
-                    title="Pro"
-                    price="€49"
-                    tokens={4900}
-                    badgeTop="Best Value"
-                    description="Best choice for serious progress with detailed specialist programming and periodic revisions."
-                    buttonText="Top Up €49"
-                />
-
-                <PricingCard
-                    variant="custom"
-                    title="Custom"
-                    price="dynamic"
-                    tokens={0}
-                    badgeTop="Flexible"
-                    description="Choose the exact amount you need for your next plan or upgrade."
-                    buttonText="Continue"
-                />
-            </Grid>
-
-            <ValuesIcons
-                tagline="WHY THIS MODEL"
-                title="Simple, Transparent Pricing"
-                description="No recurring charges. Your balance stays until you use it."
-                values={[
-                    {
-                        title: "No Subscriptions",
-                        description: "Pay once. Use your balance whenever you need a new program.",
-                        icon: "subscriptions",
-                    },
-                    {
-                        title: "Instant Top-Up",
-                        description: "Funds are added to your account immediately after payment.",
-                        icon: "zap",
-                    },
-                    {
-                        title: "Specialist Quality",
-                        description: "Every program is designed by a certified trainer.",
-                        icon: "community",
-                    },
-                ]}
-            />
-
-            <FAQ
-                items={[
-                    {
-                        question: "What is my balance used for?",
-                        answer:
-                            "Your balance is used to order specialist-made training programs. You only pay when you need a plan — no subscriptions.",
-                    },
-                    {
-                        question: "Does my balance expire?",
-                        answer: "No, your balance never expires.",
-                    },
-                    {
-                        question: "How fast do I receive my plan?",
-                        answer:
-                            "Your trainer prepares your program within 12–24 hours. You'll receive an email when it's ready to download.",
-                    },
-                    {
-                        question: "Can I top up with different currencies?",
-                        answer:
-                            "Yes, we support EUR and GBP. You can switch currencies at checkout.",
-                    },
-                ]}
-            />
+            <FAQ title="Questions About Plans" items={faq} />
         </>
     );
 }

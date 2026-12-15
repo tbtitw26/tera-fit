@@ -42,6 +42,16 @@
   gap: 32px;
 }
 
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+  background: var(--background-light);
+  border: 1px dashed var(--border-color);
+  border-radius: 16px;
+}
+
 /* ================================
    RESPONSIVE
 ================================ */

@@ -4,10 +4,12 @@ import React, { useState } from "react";
 import AllOrders from "@/components/widgets/all-orders/AllOrders";
 import TransactionHistory from "@/components/widgets/all-transactions/AllTransactions";
 import styles from "./Dashboard.module.scss";
+import EnrollmentsList from "@/components/features/my-program/EnrollmentsList";
+import type { EnrollmentUI } from "@/components/features/my-program/useEnrollments";
 
 type TabKey = "orders" | "transactions";
 
-export default function Dashboard() {
+export default function Dashboard({ enrollments = [] }: { enrollments?: EnrollmentUI[] }) {
     const [activeTab, setActiveTab] = useState<TabKey>("orders");
 
     return (
@@ -36,7 +38,14 @@ export default function Dashboard() {
                 </nav>
             </div>
 
-            <div className={styles.content}>{activeTab === "orders" ? <AllOrders /> : <TransactionHistory />}</div>
+            <div className={styles.content}>{activeTab === "orders" ? (
+                <>
+                    <EnrollmentsList enrollments={enrollments} />
+                    <AllOrders hasPackages={enrollments.length > 0} />
+                </>
+            ) : (
+                <TransactionHistory />
+            )}</div>
         </section>
     );
 }

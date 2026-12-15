@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 
 type RecordTransactionOptions = {
     digitalServiceImmediateConsent?: boolean;
+    method?: "balance" | "card";
+    description?: string;
 };
 
 export const transactionService = {
@@ -23,6 +25,8 @@ export const transactionService = {
             type,
             balanceAfter,
             digitalServiceImmediateConsent: options?.digitalServiceImmediateConsent,
+            method: options?.method,
+            description: options?.description,
         });
         console.log("🧾 Transaction saved:", tx);
         return tx;

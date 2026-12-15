@@ -4,7 +4,7 @@ import { COMPANY_NAME, COMPANY_EMAIL } from "@/resources/constants";
 const faqSchema: PageSchema = {
     meta: {
         title: `FAQ — ${COMPANY_NAME} Training Platform`,
-        description: `Frequently asked questions about ordering training programs with ${COMPANY_NAME} — specialist coaches, PDF delivery, and payments.`,
+        description: `Frequently asked questions about coaching packages with ${COMPANY_NAME} — coaches, plan updates, check-ins, payments and guarantees.`,
         keywords: [
             "fitness program FAQ",
             "personal training program online",
@@ -16,7 +16,7 @@ const faqSchema: PageSchema = {
         ogImage: {
             title: `${COMPANY_NAME} — Training FAQ`,
             description:
-                "Answers to common questions about specialist-made training programs and PDF delivery.",
+                "Answers to common questions about coaching packages, coaches and payments.",
             bg: "#111827",
             color: "#ffffff",
         },
@@ -28,57 +28,72 @@ const faqSchema: PageSchema = {
             items: [
                 {
                     question: `What is ${COMPANY_NAME}?`,
-                    answer: `${COMPANY_NAME} is an online platform where you can order personalized training programs from certified specialists. You fill out a short form, choose a trainer, and receive your workout as a structured PDF.`,
+                    answer: `${COMPANY_NAME} is an online coaching platform. You choose a coaching package and a certified coach, and your coach guides you for 3, 6 or 12 months: training plan, nutrition, weekly check-ins and plan updates every 4 weeks. One-time PDF plans are available too.`,
                 },
                 {
-                    question: "How does the process work?",
+                    question: "What's included in a coaching package?",
                     answer:
-                        "You create an account, top up your balance, fill out a short form about your goals and level, and choose a certified specialist to build your program. Your plan is delivered as a downloadable PDF within 12–24 hours.",
+                        "Coaching 3 includes an intake questionnaire and a 30-minute onboarding call, a training plan reviewed every 4 weeks, a nutrition plan with macros, weekly check-ins with coach feedback and chat with your coach. Transformation 6 adds technique video reviews (up to 4 a month) and a monthly call. Elite 12 adds Elite coaches only, calls twice a month and priority chat.",
                 },
                 {
-                    question: "How does the balance work?",
+                    question: "How does it work?",
                     answer:
-                        "Your balance is stored in EUR and used to pay for specialist-made programs and add-ons. Top up anytime — your balance never expires.",
+                        "Choose a program (or take the 2-minute quiz), pick a coach, fill in a short questionnaire and pay. Your account is created at payment. Your coach contacts you within 24 hours to book the onboarding call, and then you train with weekly check-ins.",
                 },
                 {
-                    question: "How are the programs created?",
+                    question: "How often will my plan be updated?",
                     answer:
-                        "Every program is manually created by a certified trainer based on your goals, experience, schedule, equipment, and limitations. You receive a detailed, structured plan with exercises, sets, reps, and progression.",
+                        "Every 4 weeks. Your coach reviews your check-ins and builds the next 4-week block. You can always see the current block and the archive in your coaching cabinet.",
                 },
                 {
-                    question: "How long does it take to receive my program?",
+                    question: "How fast does my coach reply?",
                     answer:
-                        "Your trainer prepares your program within 12–24 hours. You'll receive an email notification when it's ready to download.",
+                        "Chat messages: within 24 hours (within 12 hours with Elite coaches). Weekly check-ins: within 48 hours.",
                 },
                 {
-                    question: "What do I receive after ordering?",
+                    question: "Can I pay in installments?",
                     answer:
-                        "You receive a structured PDF training program that includes weekly split, exercises, sets, reps, rest times, and progression guidance.",
+                        "For packages from €400 you can pay in 3 monthly installments when this option is shown at checkout. We remind you 3 days before each payment. You can also use your account balance and pay the rest by card in one payment.",
                 },
                 {
-                    question: "Can the program be adapted for injuries or limitations?",
+                    question: "What is the results guarantee?",
                     answer:
-                        "Yes. You can specify injuries, limitations, or equipment constraints in the form. Your specialist adjusts the plan accordingly.",
+                        "If you submit at least 80% of your weekly check-ins and don't reach the progress agreed with your coach, your coach works with you for an extra month free of charge.",
+                },
+                {
+                    question: "Can I pause my program?",
+                    answer:
+                        "Yes — for a vacation or illness you can pause for up to 4 weeks per package, right from your coaching cabinet. Your end date moves by the length of the pause.",
+                },
+                {
+                    question: "Can I switch coaches?",
+                    answer:
+                        "Yes. One coach switch per package is free — just contact support and we'll move you to another coach of the same level.",
+                },
+                {
+                    question: "What happens when my package ends?",
+                    answer:
+                        "There's no automatic renewal. 14 days before the end you get an offer to continue with 10% off your next package. Your plans and progress history stay in your account.",
                 },
                 {
                     question: "Can I choose a specific trainer?",
                     answer:
-                        "Yes. Browse our certified trainers, check their specialties, ratings, and experience, and choose the one that best fits your goals.",
+                        "Yes. Browse our coaches by specialty, level (Standard, Senior, Elite) and rating, and start with the one that fits your goals.",
                 },
                 {
-                    question: "Does my balance expire?",
+                    question: "Can the program be adapted for injuries or limitations?",
                     answer:
-                        "No. Your balance stays in your account and can be used anytime without expiration.",
+                        "Yes. Add your limitations in the questionnaire and your coach adapts exercise selection, with joint-friendly swaps where needed.",
                 },
                 {
-                    question: "Is my payment secure?",
+                    question: "What is my account balance for?",
                     answer:
-                        `${COMPANY_NAME} uses trusted payment providers and industry-standard encryption to ensure all transactions are secure.`,
+                        "Your balance is an optional way to pay. You can top up in your profile and use it for any package, alone or together with a card payment.",
                 },
                 {
                     question: "How can I contact support?",
                     answer:
-                        `You can reach our support team anytime via the contact page or by email at ${COMPANY_EMAIL}. We typically respond within 24 hours.`,
+                        `You can reach our support team anytime via the contact page or by email at ${COMPANY_EMAIL}. We reply within 48 hours, usually much sooner.`,
                 },
             ],
         },

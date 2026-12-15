@@ -32,7 +32,9 @@ export async function signInOnSubmit(
 
         if (res.ok && data?.user) {
             showAlert("Login successful!", "", "success");
-            router.replace("/");
+            // Return to the page that sent the user here (e.g. the package checkout).
+            const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+            router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
             router.refresh();
         } else {
             showAlert(data?.message || "Login failed", "", "error");

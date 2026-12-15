@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
         ];
     },
 
+    async redirects() {
+        return [
+            { source: "/extra/chefs", destination: "/trainers", statusCode: 301 },
+            { source: "/extra/chefs/:slug", destination: "/trainers/:slug", statusCode: 301 },
+        ];
+    },
+
     trailingSlash: false,
 
     images: {
