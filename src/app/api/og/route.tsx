@@ -5,10 +5,8 @@ export const contentType = "image/png";
 export const size = { width: 1200, height: 630 };
 
 function getBaseUrl(req: Request): string {
-    const url = new URL(req.url);
-    const proto = url.protocol.replace(":", "") || "https";
-    const host = url.host || "localhost:3000";
-    return `${proto}://${host}`;
+    // Behind a reverse proxy req.url holds the internal address, so prefer the public one.
+    return (process.env.NEXT_PUBLIC_FRONTEND_URL || new URL(req.url).origin).replace(/\/+$/, "");
 }
 
 function parseColor(s: string | null | undefined, fallback = "#ffffff"): string {

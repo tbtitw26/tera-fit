@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { requireAuth } from "@/backend/middlewares/auth.middleware";
 import { coachingService } from "@/backend/services/coaching.service";
 import { paymentOrderService } from "@/backend/services/paymentOrder.service";
+import { getPublicOrigin } from "@/backend/utils/publicOrigin";
 
 export const maxDuration = 300;
 
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
                     postalCode: billing.postCode,
                     country: billing.country,
                 },
-                appBaseUrl: req.nextUrl.origin,
+                appBaseUrl: getPublicOrigin(req),
             });
 
             return NextResponse.json(redirectResult);

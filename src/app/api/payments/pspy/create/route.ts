@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/backend/middlewares/auth.middleware";
 import { paymentOrderService } from "@/backend/services/paymentOrder.service";
+import { getPublicOrigin } from "@/backend/utils/publicOrigin";
 
 export async function POST(req: NextRequest) {
     try {
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
             planTitle,
             digitalServiceImmediateConsent: Boolean(digitalServiceImmediateConsent),
             billingAddress,
-            appBaseUrl: req.nextUrl.origin,
+            appBaseUrl: getPublicOrigin(req),
         });
 
         return NextResponse.json(result);
